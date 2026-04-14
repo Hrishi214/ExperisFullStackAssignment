@@ -1,0 +1,91 @@
+import React, { useState } from "react";
+
+function App() {
+  const [f, setF] = useState({
+    dob: "",
+    premium: "",
+    sum_assured: "",
+    pt: "",
+    ppt: ""
+  });
+
+  const [data, setData] = useState([]);
+  const [irr, setIrr] = useState(null);
+  const [err, setErr] = useState([]);
+
+  const change = (e) => {
+    setF({ ...f, [e.target.name]: e.target.value });
+  };
+
+  const run = async () => {
+    setErr([]);
+    setData([]);
+
+    try {
+      let r = await fetch("http://127.0.0.1:8000/illustration/", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(f)
+      });
+
+      let j = await r.json();
+
+      if (!r.ok) {
+        setErr(j.errors || ["error"]);
+      } else {
+        setData(j.data);
+        setIrr(j.irr);
+      }
+    } catch {
+      setErr(["server error"]);
+    }
+  };
+
+  return (
+    <div style={{ padding: 20 }}>
+      <h2>Insurance</h2>
+
+      <input type="date" name="dob" onChange={change} />
+      <input name="premium" placeholder="premium" onChange={change} />
+      <input name="sum_assured" placeholder="sum assured" onChange={change} />
+      <input name="pt" placeholder="pt" onChange={change} />
+      <input name="ppt" placeholder="ppt" onChange={change} />
+
+      <br /><br />
+      <button onClick={run}>Run</button>
+
+      {err.map((e, i) => (
+        <p key={i} style={{ color: "red" }}>{e}</p>
+      ))}
+
+      {irr && <h3>IRR: {irr}%</h3>}
+
+      {data.length > 0 && (
+        <table border="1">
+          <thead>
+            <tr>
+              <th>Year</th>
+              <th>Premium</th>
+              <th>Bonus</th>
+              <th>Maturity</th>
+              <th>Cashflow</th>
+            </tr>
+          </thead>
+          <tbody>
+            {data.map((x, i) => (
+              <tr key={i}>
+                <td>{x.year}</td>
+                <td>{x.premium}</td>
+                <td>{x.bonus}</td>
+                <td>{x.maturity}</td>
+                <td>{x.cashflow}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+    </div>
+  );
+}
+
+export default App;
